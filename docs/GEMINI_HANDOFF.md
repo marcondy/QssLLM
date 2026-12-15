@@ -15,10 +15,11 @@ There is **no separate “Gemini Marketplace” product** in this project. Acces
 | Item | Value |
 | --- | --- |
 | Repo | https://github.com/marcondy/QssLLM |
-| Live site (Pages) | https://marcondy.github.io/QssLLM/ |
+| Live site today | https://marcondy.github.io/QssLLM/ (**GitHub Pages** — this is what was actually shipped) |
 | Purpose | QSS Parent Committee knowledge base: parents ask questions; answers **only** from published files |
 | Source of truth | `main` (includes multi-turn chat from PR #7) |
 | Wiki skill | `.agents/skills/karpathy-llm-wiki/SKILL.md` |
+| Cloudflare | **Not deployed yet.** Workers/Pages were discussed as the better chat host (hidden Gemini key + streaming). No `wrangler` config or Worker exists in this repo today. |
 
 **Important:** some agent VMs may still be on an old branch. Always:
 
@@ -89,13 +90,15 @@ Lives in `site/js/ground.js`:
 2. Create or open an API key.
 3. Prefer **no billing** while the key is exposed in static Pages `config.js`.
 4. Restrict the key to the **Generative Language API**.
-5. HTTP referrer allowlist (from README):
+5. HTTP referrer allowlist **while the key is still in the Pages browser bundle** (from README):
    - `https://marcondy.github.io/*`
    - `http://127.0.0.1:8765/*` (local preview)
-6. Store the value in GitHub:
+   - After a Cloudflare Worker cutover, prefer an **unrestricted or server-only** key stored as a Cloudflare secret (not a browser referrer key).
+6. Store the value for today’s pipeline in GitHub:
    - Repository secret **`GEMINI_API_KEY`**
    - Optional repository variable **`GEMINI_MODEL`** (default `gemini-3.8-flash`)
-7. Cursor may also hold a personal app secret named `GEMINI_API_KEY`. Manage at [Apps → App Secrets](https://cursor.com/dashboard/apps/security/secrets).
+7. For Cloudflare later: same key name as a **Worker/Pages secret** (Wrangler / dashboard). Do not put it in client JS.
+8. Cursor may also hold a personal app secret named `GEMINI_API_KEY`. Manage at [Apps → App Secrets](https://cursor.com/dashboard/apps/security/secrets).
 
 **Never paste the key into chat, commits, or this file.**
 
@@ -168,15 +171,22 @@ Workflow file: `.github/workflows/publish.yml`.
 
 ---
 
-## 5. Planned next step (not implemented yet)
+## 5. Hosting reality check (GitHub vs Cloudflare)
 
-Direction discussed for a smoother ChatGPT / Ollama-style experience:
+| Layer | What exists now | Preferred next step |
+| --- | --- | --- |
+| Document inbox / ingest / wiki compile | **GitHub** + Actions (`publish.yml`) | Keep on GitHub |
+| Public chat UI | **GitHub Pages** static site; Gemini key injected into `config.js` | Move chat to **Cloudflare** |
+| Chat API / streaming / secret key | None (browser calls Gemini directly) | **Cloudflare Worker** `POST /api/chat` (SSE), `GEMINI_API_KEY` as a Cloudflare secret |
 
-- Keep GitHub for **inbox + ingest** only.
-- Host a fullscreen chat SPA + small streaming API (e.g. **Fly.io**).
-- Keep `GEMINI_API_KEY` on the server (not in browser `config.js`).
-- Ground every answer only in published files (send all chunks while the corpus is small).
-- Self-hosted Ollama on a cheap VPS is **not** the recommended first path for Arabic legal text without a GPU.
+**Correction for handoff readers:** this project did **not** ship on Cloudflare. Early design notes considered Workers, then stayed on Pages for “all free on GitHub.” Later “best experience” planning preferred a Worker (or Fly.io) so the key is not in the browser. If the team wants Cloudflare specifically, implement:
+
+1. Cloudflare Worker (or Pages Functions) that streams Gemini with server-side key.
+2. Serve the ChatGPT-style SPA from Cloudflare Pages (or same Worker static assets).
+3. Leave GitHub for `inbox/` → ingest → `raw/` / `wiki/` / `corpus.json`.
+4. Point the custom domain at Cloudflare; optionally redirect GitHub Pages.
+
+Self-hosted Ollama on a cheap VPS is **not** the recommended first path for Arabic legal text without a GPU.
 
 ---
 
@@ -228,7 +238,9 @@ Be warm, plain, and short. Prefer citing which document or section you used.
 ## 9. Quick links
 
 - Repo: https://github.com/marcondy/QssLLM
+- Live Pages site: https://marcondy.github.io/QssLLM/
 - AI Studio: https://aistudio.google.com/
 - Gemini app / Gems: https://gemini.google.com/
 - Cursor App Secrets: https://cursor.com/dashboard/apps/security/secrets
 - Gems help: https://support.google.com/gemini/answer/15146780
+- Cloudflare dashboard: https://dash.cloudflare.com/ (Worker not created in this repo yet)
